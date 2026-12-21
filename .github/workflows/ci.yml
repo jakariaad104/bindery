@@ -25,9 +25,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with: { path: dist }
 
-  # Publishes the site only once the repository variable DEPLOY_PAGES is "true".
+  # Publishes the site to GitHub Pages once every check has passed.
   deploy:
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
+    if: github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }

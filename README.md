@@ -2,6 +2,8 @@
 
 A PDF toolkit with 26 tools that runs entirely in the browser. Files are never uploaded: there is no server.
 
+**[Open the live site](https://jakariaad104.github.io/bindery/)**
+
 ![The Bindery home page, listing its tools](docs/screenshots/home.png)
 
 ## Tools
@@ -69,11 +71,9 @@ tests/
 - Existing text in a PDF can be covered or added to, but not retyped.
 - Very large files are limited by the browser's memory.
 
-## Publish on GitHub Pages
+## Publishing
 
-1. In the repository, open **Settings > Pages** and set the source to **GitHub Actions**.
-2. Under **Settings > Secrets and variables > Actions > Variables**, add `DEPLOY_PAGES` with the value `true`.
-3. Push to `main`, or rerun the latest CI workflow.
+Every push to `main` is linted, tested and built, then published to GitHub Pages if everything passes. In a fork, first open **Settings > Pages** and set the source to **GitHub Actions**.
 
 ## License
 
