@@ -128,7 +128,7 @@ test('edit adds text, drawings and highlights', async ({ page }) => {
     await page.mouse.move(box.x + x2, box.y + y2, { steps: 5 })
     await page.mouse.up()
   }
-  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  await page.getByRole('button', { name: 'Add text', exact: true }).click()
   await page.mouse.click(box.x + 60, box.y + 60)
   await page.getByLabel('Text', { exact: true }).last().fill('Added note')
   await page.getByRole('button', { name: 'Highlight' }).click()

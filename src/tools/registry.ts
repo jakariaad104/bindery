@@ -1,5 +1,5 @@
 import {
-  Archive, Contrast, Crop, Droplets, EyeOff, FileImage, FileLock2, FileOutput, FileText, FileType2, Files, FormInput,
+  Archive, ClipboardPen, Contrast, Crop, Droplets, EyeOff, FileImage, FileLock2, FileOutput, FileText, FileType2, Files, FormInput,
   Grid2x2, Hash, Images, Info, LayoutGrid, LockOpen, PenLine, RotateCw, ScanText, Scissors, Signature, Stamp, TextCursorInput, Trash2,
   type LucideIcon,
 } from 'lucide-react'
@@ -45,8 +45,9 @@ export const GROUPS: ToolGroup[] = [
   {
     name: 'Edit and sign',
     tools: [
-      { id: 'edit', name: 'Edit PDF', about: 'Add text, shapes, highlights and images', icon: PenLine, accepts: 'pdf', component: pick(editor, 'Edit') },
+      { id: 'edit', name: 'Edit PDF', about: 'Change the text, images and links already there, or add new ones', icon: PenLine, accepts: 'pdf', component: pick(editor, 'Edit') },
       { id: 'sign', name: 'Sign PDF', about: 'Draw, type or upload a signature', icon: Signature, accepts: 'pdf', component: pick(editor, 'Sign') },
+      { id: 'form-builder', name: 'Create a form', about: 'Add text boxes, checkboxes and lists to fill in', icon: ClipboardPen, accepts: 'pdf', component: pick(editor, 'FormBuilder') },
       { id: 'forms', name: 'Fill in a form', about: 'Complete the fields in a PDF form', icon: FormInput, accepts: 'pdf', component: pick(mark, 'Forms') },
       { id: 'watermark', name: 'Add watermark', about: 'Stamp text across the pages', icon: Stamp, accepts: 'pdf', component: pick(mark, 'Watermark') },
       { id: 'numbers', name: 'Add page numbers', about: 'Number pages, or add a header or footer', icon: Hash, accepts: 'pdf', component: pick(mark, 'Numbers') },

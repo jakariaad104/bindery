@@ -60,7 +60,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .mat-note { color: #fff; }
 
-.sheet { position: relative; background: var(--paper); box-shadow: 0 1px 1px rgb(0 0 0 / 0.25), 0 6px 14px -4px rgb(0 0 0 / 0.4); }
+.sheet { position: relative; container-type: inline-size; background: var(--paper); box-shadow: 0 1px 1px rgb(0 0 0 / 0.25), 0 6px 14px -4px rgb(0 0 0 / 0.4); }
 .sheet-canvas, .sheet-canvas canvas { display: block; width: 100%; height: 100%; }
 .sheet.blank { display: grid; place-items: center; color: var(--ink-soft); font-size: 0.875rem; }
 img.sheet { display: block; height: auto; }
@@ -210,6 +210,19 @@ img.sheet { display: block; height: auto; }
 .layer[data-mode='select'] { touch-action: pan-y; }
 .layer:not([data-mode='select']) { cursor: crosshair; }
 .layer[data-mode='select'] [data-item] { cursor: move; }
+.content { fill: transparent; stroke: transparent; stroke-width: 1; cursor: text; }
+.content:hover { fill: rgb(27 95 208 / 0.08); stroke: var(--focus); }
+.content[data-image] { cursor: move; }
+.link-area { fill: rgb(27 95 208 / 0.1); stroke: var(--focus); stroke-width: 1; stroke-dasharray: 3 2; }
+.form-field rect { fill: rgb(27 95 208 / 0.12); stroke: var(--focus); stroke-width: 1; }
+.form-field text { fill: #123f8c; font-family: 'Archivo Variable', sans-serif; pointer-events: none; }
+.inline-text { position: absolute; z-index: 3; margin: 0; padding: 0; border: 0; border-radius: 0; background: #fff; overflow: hidden; resize: none; white-space: pre; outline: 2px solid var(--focus) !important; outline-offset: 2px; }
+.inline-text[wrap='soft'] { white-space: pre-wrap; }
+.editor-page { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0.75rem; width: 100%; }
+.scan-note { max-width: 46rem; padding: 0.6rem 1rem; background: var(--mat-deep); }
+.scan-note svg { vertical-align: -4px; }
+.find { display: grid; gap: 0.75rem; margin: 0; padding: 1rem 0 0; border: 0; border-top: 1px solid var(--rule); min-width: 0; }
+.find legend { float: left; width: 100%; padding: 0; font-weight: 700; }
 .selection { pointer-events: none; }
 .selection rect { fill: none; stroke: var(--focus); stroke-width: 1.5; stroke-dasharray: 5 3; }
 .selection circle { fill: #fff; stroke: var(--focus); stroke-width: 2; pointer-events: all; cursor: nwse-resize; }

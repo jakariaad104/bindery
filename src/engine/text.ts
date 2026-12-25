@@ -91,7 +91,7 @@ export class TextPainter {
     })
   }
 
-  private async asImage(text: string, style: TextStyle): Promise<Run> {
+  async asImage(text: string, style: TextStyle): Promise<Run> {
     const scale = 4
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')!

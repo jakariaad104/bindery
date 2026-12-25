@@ -52,7 +52,9 @@ export function SignaturePad({ onReady }: { onReady: (src: string, ratio: number
     const copy = document.createElement('canvas')
     copy.width = bitmap.width
     copy.height = bitmap.height
-    copy.getContext('2d')!.drawImage(bitmap, 0, 0)
+    const ctx = copy.getContext('2d')!
+    ctx.drawImage(bitmap, 0, 0)
+    clearPaper(ctx)
     use(copy)
   }
 
@@ -61,7 +63,7 @@ export function SignaturePad({ onReady }: { onReady: (src: string, ratio: number
       <Choice label="Signature" value={way} onChange={setWay} options={[{ value: 'draw', label: 'Draw' }, { value: 'type', label: 'Type' }, { value: 'upload', label: 'Upload' }]} />
       {way === 'type' && <TextField label="Your name" value={name} onChange={setName} />}
       {way === 'upload' ? (
-        <label className="button quiet">Choose a picture
+        <label className="button quiet">Choose or take a picture
           <input type="file" accept="image/*" className="visually-hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file) }} />
         </label>
       ) : (
@@ -91,6 +93,20 @@ export function SignaturePad({ onReady }: { onReady: (src: string, ratio: number
       )}
     </div>
   )
+}
+
+/** Makes the paper behind a photographed signature see-through, and leaves pictures that already are alone. */
+function clearPaper(ctx: CanvasRenderingContext2D) {
+  const image = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height)
+  const { data } = image
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return
+  const light = (i: number) => data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114
+  const levels = new Uint32Array(256)
+  for (let i = 0; i < data.length; i += 4) levels[Math.round(light(i))]++
+  // Paper is by far the most common shade, even in a dim photo
+  const paper = levels.indexOf(Math.max(...levels))
+  for (let i = 0; i < data.length; i += 4) data[i + 3] = Math.min(255, Math.max(0, (paper * 0.85 - light(i)) * 5))
+  ctx.putImageData(image, 0, 0)
 }
 
 /** Cuts away the empty space around the ink. */

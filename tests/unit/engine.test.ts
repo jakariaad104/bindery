@@ -1,6 +1,5 @@
 import { PDFDocument } from '@cantoo/pdf-lib'
 import { describe, expect, it } from 'vitest'
-import { applyItems } from '../../src/engine/annotate'
 import { jpegOrientation, wrapText } from '../../src/engine/convert.pure'
 import { openPdf, PasswordNeeded } from '../../src/engine/document'
 import { fillForm, readForm } from '../../src/engine/forms'
@@ -69,12 +68,6 @@ describe('marking pages', () => {
     const style = { font: 'sans', size: 20, color: '#c4321f' } as const
     expect(await count(await addWatermark(file, all, { ...style, text: 'DRAFT', opacity: 0.3, angle: 45, tiled: true }))).toBe(4)
     expect(await count(await addPageNumbers(file, all, { ...style, template: 'Page {n} of {total}', position: 'top-right', start: 1, margin: 20 }))).toBe(4)
-    const out = await applyItems(file, [
-      { id: 'a', page: 1, kind: 'text', x: 10, y: 10, text: 'Two\nlines', bold: true, ...style },
-      { id: 'b', page: 2, kind: 'ink', points: [[1, 1], [20, 30], [40, 10]], color: '#000000', width: 2 },
-      { id: 'c', page: 3, kind: 'highlight', x: 5, y: 5, w: 90, h: 20, color: '#ffd400', width: 0 },
-    ])
-    expect(await count(out)).toBe(4)
   })
 })
 
