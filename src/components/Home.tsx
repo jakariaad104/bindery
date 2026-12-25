@@ -17,7 +17,7 @@ export function Home() {
     ...group,
     tools: group.tools.filter((tool) => {
       const text = `${tool.name} ${tool.about}`.toLowerCase()
-      const fits = files.length === 0 || (tool.accepts !== null && kinds.has(tool.accepts))
+      const fits = files.length === 0 || (tool.accepts !== null && (kinds.has(tool.accepts) || (tool.mixed && kinds.has('image'))))
       return fits && words.every((word) => text.includes(word))
     }),
   })).filter((group) => group.tools.length > 0)
@@ -29,7 +29,7 @@ export function Home() {
           {files.length === 0 ? (
             <>
               <h1>Do anything with a PDF, without uploading it</h1>
-              <p>Merge, edit, sign, convert and protect your documents. All the work happens on your device.</p>
+              <p>Edit the text, sign, merge, convert and protect. It’s free, with no sign-up and no limits, because all the work happens on your own device.</p>
             </>
           ) : (
             <>

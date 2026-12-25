@@ -23,6 +23,8 @@ for (const language of readdirSync('node_modules/@tesseract.js-data')) {
 const families = { 'noto-sans-bengali': 'bengali' }
 for (const family of ['arimo', 'tinos', 'cousine', 'carlito', 'roboto', 'open-sans', 'lora', 'caveat', 'noto-sans-bengali']) {
   const base = `node_modules/@expo-google-fonts/${family}`
+  // The fonts' license asks for a copy to travel with them
+  copyFileSync(`${base}/LICENSE_FONT`, `${out}/fonts/${families[family] ?? family}-LICENSE.txt`)
   for (const folder of readdirSync(base)) {
     const [, weight, italic] = /^(400|700)[A-Za-z]+?(_Italic)?$/.exec(folder) ?? []
     if (!weight) continue

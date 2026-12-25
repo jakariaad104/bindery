@@ -3,9 +3,10 @@ import { Check, Choice, ColorField, Field, NumberField, PagesField, Select, Slid
 import { LivePreview } from '../components/LivePreview'
 import { PageCanvas } from '../components/PageCanvas'
 import { Workbench } from '../components/Workbench'
+import { imageToPng } from '../engine/convert'
 import { fillForm, readForm, type FieldValue, type FormField } from '../engine/forms'
 import { parsePages } from '../engine/ranges'
-import { addPageNumbers, addWatermark, type NumberOptions, type Position, type WatermarkOptions } from '../engine/stamp'
+import { addImageWatermark, addPageNumbers, addWatermark, type NumberOptions, type Position, type WatermarkOptions } from '../engine/stamp'
 import type { FontName } from '../engine/text'
 import { baseName, pdfFile } from '../engine/types'
 import { useDebounced, useRenderDoc } from '../state/hooks'
@@ -15,28 +16,49 @@ export const FONT_OPTIONS = [['sans', 'Sans serif'], ['serif', 'Serif'], ['mono'
 const percent = (value: number) => `${Math.round(value * 100)}%`
 
 export function Watermark({ file }: ToolProps) {
+  const [kind, setKind] = useState<'text' | 'image'>('text')
+  const [picture, setPicture] = useState({ src: '', opacity: 0.3, angle: 0, tiled: false, size: 0.5 })
   const [options, setOptions] = useState<WatermarkOptions>({
     text: 'DRAFT', font: 'sans', bold: true, size: 72, color: '#c4321f', opacity: 0.25, angle: 45, tiled: false,
   })
   const [pages, setPages] = useState('')
   const set = (change: Partial<WatermarkOptions>) => setOptions({ ...options, ...change })
+  const apply = (bytes: Uint8Array, indexes: number[]) => (kind === 'text' ? addWatermark(bytes, indexes, options) : picture.src ? addImageWatermark(bytes, indexes, picture) : Promise.resolve(bytes))
+  const look = kind === 'text' ? options : picture
+  const setLook = (change: { tiled?: boolean; angle?: number; opacity?: number }) => (kind === 'text' ? set(change) : setPicture({ ...picture, ...change }))
   return (
     <Workbench
       action="Add watermark"
-      disabled={!options.text.trim()}
-      stage={<LivePreview file={file} settings={options} make={(page) => addWatermark(page, [0], options)} />}
-      run={async () => [pdfFile(`${baseName(file.name)}-watermarked.pdf`, await addWatermark(file.bytes, parsePages(pages, file.pages), options))]}
+      disabled={kind === 'text' ? !options.text.trim() : !picture.src}
+      stage={<LivePreview file={file} settings={[kind, look]} make={(page) => apply(page, [0])} />}
+      run={async () => [pdfFile(`${baseName(file.name)}-watermarked.pdf`, await apply(file.bytes, parsePages(pages, file.pages)))]}
     >
-      <TextField label="Text" value={options.text} onChange={(text) => set({ text })} />
-      <Choice label="Layout" value={options.tiled ? 'tiled' : 'single'} onChange={(value) => set({ tiled: value === 'tiled' })}
+      <Choice label="Watermark" value={kind} onChange={setKind} options={[{ value: 'text', label: 'Text' }, { value: 'image', label: 'Image' }]} />
+      {kind === 'text' ? <TextField label="Text" value={options.text} onChange={(text) => set({ text })} /> : (
+        <Field label="Picture or logo">{(id) => (
+          <input id={id} type="file" accept="image/*" onChange={async (event) => {
+            const chosen = event.target.files?.[0]
+            if (!chosen) return
+            const png = await imageToPng({ name: chosen.name, type: chosen.type, bytes: new Uint8Array(await chosen.arrayBuffer()) })
+            const reader = new FileReader()
+            reader.onload = () => setPicture((current) => ({ ...current, src: reader.result as string }))
+            reader.readAsDataURL(new Blob([png as Uint8Array<ArrayBuffer>], { type: 'image/png' }))
+          }} />
+        )}</Field>
+      )}
+      <Choice label="Layout" value={look.tiled ? 'tiled' : 'single'} onChange={(value) => setLook({ tiled: value === 'tiled' })}
         options={[{ value: 'single', label: 'Once' }, { value: 'tiled', label: 'Repeated' }]} />
-      <Slider label="Size" min={12} max={160} value={options.size} onChange={(size) => set({ size })} />
-      <Slider label="Angle" min={-90} max={90} step={5} value={options.angle} onChange={(angle) => set({ angle })} format={(v) => `${v}°`} />
-      <Slider label="Strength" min={0.05} max={1} step={0.05} value={options.opacity} onChange={(opacity) => set({ opacity })} format={percent} />
-      <div className="pair">
-        <Select label="Font" value={options.font} onChange={(font) => set({ font })} options={FONT_OPTIONS} />
-        <ColorField label="Color" value={options.color} onChange={(color) => set({ color })} />
-      </div>
+      {kind === 'text'
+        ? <Slider label="Size" min={12} max={160} value={options.size} onChange={(size) => set({ size })} />
+        : <Slider label="Size" min={0.05} max={1} step={0.05} value={picture.size} onChange={(size) => setPicture({ ...picture, size })} format={percent} />}
+      <Slider label="Angle" min={-90} max={90} step={5} value={look.angle} onChange={(angle) => setLook({ angle })} format={(v) => `${v}°`} />
+      <Slider label="Strength" min={0.05} max={1} step={0.05} value={look.opacity} onChange={(opacity) => setLook({ opacity })} format={percent} />
+      {kind === 'text' && (
+        <div className="pair">
+          <Select label="Font" value={options.font} onChange={(font) => set({ font })} options={FONT_OPTIONS} />
+          <ColorField label="Color" value={options.color} onChange={(color) => set({ color })} />
+        </div>
+      )}
       <PagesField value={pages} onChange={setPages} />
     </Workbench>
   )

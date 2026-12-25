@@ -10,6 +10,8 @@ export interface WorkFile {
   bytes: Uint8Array
   pages: number
   locked: boolean
+  /** The original was damaged, and its pages were saved as pictures. */
+  recovered?: boolean
 }
 
 interface Workspace {
@@ -37,11 +39,23 @@ async function readFile(name: string, type: string, bytes: Uint8Array): Promise<
       return { ...base, type: PDF_TYPE, kind: 'pdf', pages: doc.getPageCount() }
     } catch (error) {
       if (error instanceof PasswordNeeded) return { ...base, type: PDF_TYPE, kind: 'pdf', pages: 0, locked: true }
-      throw error
+      return { ...base, ...(await recover(bytes)), type: PDF_TYPE, kind: 'pdf', recovered: true }
     }
   }
   if (type.startsWith('image/')) return { ...base, type, kind: 'image' }
   throw new Error('It is not a PDF or an image.')
+}
+
+/** Saves what can still be drawn of a file too damaged to edit, as pictures of its pages. */
+async function recover(bytes: Uint8Array): Promise<{ bytes: Uint8Array; pages: number }> {
+  try {
+    const { rasterizePdf } = await import('../engine/raster')
+    const { openPdf } = await import('../engine/document')
+    const saved = await rasterizePdf(bytes, { dpi: 200, quality: 0.88 })
+    return { bytes: saved, pages: (await openPdf(saved)).getPageCount() }
+  } catch {
+    throw new Error('It is too damaged to read, or not really a PDF.')
+  }
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
@@ -53,7 +67,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const failed: string[] = []
     for (const file of incoming) {
       try {
-        added.push(await readFile(file.name, file.type, new Uint8Array(await file.arrayBuffer())))
+        const read = await readFile(file.name, file.type, new Uint8Array(await file.arrayBuffer()))
+        added.push(read)
+        if (read.recovered) failed.push(`${file.name} was damaged. Its pages were recovered as pictures, so their text can’t be edited.`)
       } catch (error) {
         failed.push(`${file.name} wasn't added. ${error instanceof Error ? error.message : ''}`)
       }

@@ -1,17 +1,19 @@
 import { Copy, FilePlus, RotateCw, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Check, Choice, NumberField, PagesField, Slider, TextField } from '../components/fields'
-import { FileThumb } from '../components/FileThumb'
+import { FileList } from '../components/FileList'
 import { LivePreview } from '../components/LivePreview'
 import { PageCanvas } from '../components/PageCanvas'
 import { PagePicker } from '../components/PagePicker'
 import { SortableGrid } from '../components/Sortable'
 import { Workbench } from '../components/Workbench'
-import { arrangePages, cropPages, extractPages, mergePdfs, pagesPerSheet, rotatePages, splitPdf, type PageSlot, type PerSheet } from '../engine/pages'
+import { arrangePages, cropPages, extractPages, pagesPerSheet, rotatePages, splitPdf, type PageSlot, type PerSheet } from '../engine/pages'
+import { openPdf } from '../engine/document'
+import { cleanName, pagesWithText, splitBySize, toPdfs } from '../engine/extras'
+import { mergeWithBookmarks, readBookmarks } from '../engine/outline'
 import { formatPages, parsePages, parseRangeGroups } from '../engine/ranges'
-import { baseName, pdfFile } from '../engine/types'
+import { baseName, pdfFile, UserError } from '../engine/types'
 import { useRenderDoc } from '../state/hooks'
-import { useWorkspace } from '../state/workspace'
 import type { ToolProps } from './registry'
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
@@ -32,57 +34,74 @@ function usePagePicks(pageCount: number) {
 }
 
 export function Merge({ files }: ToolProps) {
-  const { reorder, remove } = useWorkspace()
+  const [mark, setMark] = useState(false)
   const pages = files.reduce((sum, file) => sum + file.pages, 0)
   return (
     <Workbench
       action="Merge files"
       disabled={files.length < 2}
-      run={async () => [pdfFile('merged.pdf', await mergePdfs(files.map((file) => file.bytes)))]}
-      stage={
-        <SortableGrid items={files} onReorder={(next) => reorder(next.map((file) => file.id))} label={(file) => file.name}>
-          {(file) => (
-            <>
-              <FileThumb file={file} width={130} />
-              <span className="caption">{file.name}</span>
-              <div className="tools">
-                <button type="button" aria-label={`Remove ${file.name}`} onClick={() => remove(file.id)}><Trash2 aria-hidden size={16} /></button>
-              </div>
-            </>
-          )}
-        </SortableGrid>
-      }
+      run={async () => [pdfFile('merged.pdf', await mergeWithBookmarks((await toPdfs(files)).map(({ name, bytes }) => ({ name: baseName(name), bytes })), mark))]}
+      stage={<FileList files={files} />}
     >
-      <p>{files.length < 2 ? 'Add at least one more PDF to merge.' : `${plural(files.length, 'file')}, ${plural(pages, 'page')} in total. Drag files by their handles to change the order.`}</p>
+      <p>{files.length < 2 ? 'Add at least one more PDF or image to merge.' : `${plural(files.length, 'file')}, ${plural(pages, 'page')} in total. Drag files by their handles to change the order.`}</p>
+      <Check label="Add a bookmark for each file" checked={mark} onChange={setMark} />
     </Workbench>
   )
 }
 
+type SplitMode = 'ranges' | 'every' | 'size' | 'bookmarks' | 'text'
 export function Split({ file }: ToolProps) {
-  const [mode, setMode] = useState<'ranges' | 'every'>('ranges')
+  const [mode, setMode] = useState<SplitMode>('ranges')
   const [ranges, setRanges] = useState(file.pages > 1 ? `1, 2-${file.pages}` : '1')
   const [every, setEvery] = useState(1)
+  const [size, setSize] = useState(10)
+  const [text, setText] = useState('')
+  const all = Array.from({ length: file.pages }, (_, i) => i)
+  /** Starts a new file at each of these pages. */
+  const cutAt = (starts: number[]) => {
+    const cuts = [...new Set([0, ...starts])].sort((a, b) => a - b)
+    return cuts.map((from, i) => all.slice(from, cuts[i + 1]))
+  }
   return (
     <Workbench
       action="Split file"
       stage={<PagePicker file={file} selected={new Set()} />}
-      run={async () => {
-        const all = Array.from({ length: file.pages }, (_, i) => i)
-        const groups = mode === 'ranges'
-          ? parseRangeGroups(ranges, file.pages)
-          : Array.from({ length: Math.ceil(file.pages / every) }, (_, i) => all.slice(i * every, (i + 1) * every))
-        const digits = String(groups.length).length
-        const parts = await splitPdf(file.bytes, groups)
-        return parts.map((bytes, i) => pdfFile(`${baseName(file.name)}-${String(i + 1).padStart(digits, '0')}.pdf`, bytes))
+      run={async (progress) => {
+        let parts: Uint8Array[]
+        let names: string[] = []
+        if (mode === 'size') parts = await splitBySize(file.bytes, size * 1024 * 1024, progress)
+        else {
+          let groups: number[][]
+          if (mode === 'ranges') groups = parseRangeGroups(ranges, file.pages)
+          else if (mode === 'every') groups = cutAt(all.filter((i) => i % every === 0))
+          else if (mode === 'text') {
+            if (!text.trim()) throw new UserError('Enter the text that each new file should start with.')
+            const starts = await pagesWithText(file.bytes, text)
+            if (starts.length === 0) throw new UserError(`No page contains “${text.trim()}”.`)
+            groups = cutAt(starts)
+          } else {
+            const marks = readBookmarks(await openPdf(file.bytes)).filter((entry) => entry.level === 0)
+            if (marks.length === 0) throw new UserError('This PDF has no bookmarks. Split it by page ranges instead.')
+            groups = cutAt(marks.map((entry) => entry.page))
+            names = groups.map(([first]) => cleanName(marks.find((entry) => entry.page === first)?.title ?? 'Start'))
+          }
+          parts = await splitPdf(file.bytes, groups)
+        }
+        const digits = String(parts.length).length
+        return parts.map((bytes, i) => pdfFile(`${baseName(file.name)}-${String(i + 1).padStart(digits, '0')}${names[i] ? ` ${names[i]}` : ''}.pdf`, bytes))
       }}
     >
       <Choice label="How to split" value={mode} onChange={setMode} options={[
         { value: 'ranges', label: 'By page ranges', about: 'You choose where to cut' },
         { value: 'every', label: 'In equal parts', about: 'The same number of pages in each file' },
+        { value: 'size', label: 'By file size', about: 'For email and upload limits' },
+        { value: 'bookmarks', label: 'By bookmarks', about: 'One file for each chapter' },
+        { value: 'text', label: 'By text', about: 'A new file wherever some words appear' },
       ]} />
-      {mode === 'ranges'
-        ? <TextField label="Page ranges" value={ranges} onChange={setRanges} hint="Each comma starts a new file. 1-3, 4-6 makes two files." />
-        : <NumberField label="Pages in each file" min={1} max={file.pages} value={every} onChange={setEvery} />}
+      {mode === 'ranges' && <TextField label="Page ranges" value={ranges} onChange={setRanges} hint="Each comma starts a new file. 1-3, 4-6 makes two files." />}
+      {mode === 'every' && <NumberField label="Pages in each file" min={1} max={file.pages} value={every} onChange={setEvery} />}
+      {mode === 'size' && <NumberField label="Largest size, in MB" min={1} max={500} value={size} onChange={setSize} hint="A single page that is larger than this gets a file of its own." />}
+      {mode === 'text' && <TextField label="Start a new file at" value={text} onChange={setText} placeholder="Invoice number" hint="Capital letters don’t matter." />}
     </Workbench>
   )
 }

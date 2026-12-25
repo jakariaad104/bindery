@@ -24,7 +24,7 @@ export function App() {
         {tool ? <Suspense fallback={<p className="loading">Opening {tool.name}…</p>}><ToolPage key={tool.id} tool={tool} /></Suspense> : <Home />}
       </main>
       <footer className="site-footer">
-        <p>Bindery works on your files inside this browser tab. They aren’t uploaded, and closing the tab clears them.</p>
+        <p>Bindery works on your files inside this browser tab. They aren’t uploaded, and closing the tab clears them. After your first visit it also works offline, and your browser can install it as an app.</p>
       </footer>
       <DropAnywhere />
     </>

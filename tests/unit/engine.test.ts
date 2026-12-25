@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { jpegOrientation, wrapText } from '../../src/engine/convert.pure'
 import { openPdf, PasswordNeeded } from '../../src/engine/document'
 import { fillForm, readForm } from '../../src/engine/forms'
-import { arrangePages, cropPages, extractPages, mergePdfs, pagesPerSheet, rotatePages, splitPdf } from '../../src/engine/pages'
+import { arrangePages, cropPages, extractPages, pagesPerSheet, rotatePages, splitPdf } from '../../src/engine/pages'
+import { mergeWithBookmarks } from '../../src/engine/outline'
 import { decryptPdf, protectPdf, readMetadata, stripMetadata, writeMetadata } from '../../src/engine/security'
 import { addPageNumbers, addWatermark } from '../../src/engine/stamp'
 import { toLines, toParagraphs } from '../../src/engine/textLayout'
@@ -13,7 +14,7 @@ const count = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPa
 
 describe('arranging pages', () => {
   it('merges, splits and extracts', async () => {
-    expect(await count(await mergePdfs([await textPdf(3), await textPdf(2)]))).toBe(5)
+    expect(await count(await mergeWithBookmarks([{ name: 'a', bytes: await textPdf(3) }, { name: 'b', bytes: await textPdf(2) }], true))).toBe(5)
     const parts = await splitPdf(await textPdf(5), [[0], [1, 2], [3, 4]])
     expect(await Promise.all(parts.map(count))).toEqual([1, 2, 2])
     await expect(extractPages(await textPdf(1), [])).rejects.toThrow('Select at least one page')

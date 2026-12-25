@@ -111,7 +111,7 @@ test('watermark and page numbers land on turned pages', async ({ page }) => {
 
 test('watermark accepts any language', async ({ page }) => {
   await openTool(page, 'watermark', await report(1))
-  await page.getByLabel('Text', { exact: true }).fill('খসড়া 草稿')
+  await page.getByRole('textbox', { name: 'Text' }).fill('খসড়া 草稿')
   const pages = await textOf((await runTool(page, 'Add watermark', 'watermark-bengali.pdf')).bytes)
   expect(pages[0]).not.toContain('?')
 })

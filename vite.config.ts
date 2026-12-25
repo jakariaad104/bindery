@@ -30,10 +30,19 @@ const contentSecurityPolicy: Plugin = {
   }],
 }
 
+/** Lists the app's code files, so the service worker can store them all for offline use. */
+const offlineList: Plugin = {
+  name: 'offline-list',
+  apply: 'build',
+  generateBundle(_, bundle) {
+    this.emitFile({ type: 'asset', fileName: 'offline.json', source: JSON.stringify(Object.keys(bundle).filter((file) => file.startsWith('assets/'))) })
+  },
+}
+
 export default defineConfig({
   // Relative paths let the same build work at a domain root or on GitHub Pages.
   base: './',
-  plugins: [react(), contentSecurityPolicy],
+  plugins: [react(), contentSecurityPolicy, offlineList],
   build: { target: 'es2023', chunkSizeWarningLimit: 1500 },
   test: { include: ['tests/unit/**/*.test.ts'] },
 })

@@ -10,10 +10,10 @@ const NO_FILE = { id: 'none', name: 'document.pdf', type: '', kind: 'pdf', bytes
 export default function ToolPage({ tool }: { tool: Tool }) {
   const { files } = useWorkspace()
   const [chosen, setChosen] = useState('')
-  const usable = files.filter((file) => file.kind === tool.accepts)
-  const file = usable.find((entry) => entry.id === chosen) ?? usable[0]
+  const usable = files.filter((file) => file.kind === tool.accepts || (tool.mixed && file.kind === 'image'))
+  const file = usable.find((entry) => entry.id === chosen) ?? usable.at(-1) // The newest, which is the one just added
   const locked = tool.many ? usable.find((entry) => entry.locked) : file?.locked ? file : undefined
-  const picker = useFilePicker(tool.accepts ?? 'any')
+  const picker = useFilePicker(tool.mixed ? 'any' : tool.accepts ?? 'any')
 
   return (
     <div className="tool">
@@ -38,7 +38,7 @@ export default function ToolPage({ tool }: { tool: Tool }) {
         )}
       </div>
       <Problems />
-      {tool.accepts && !file ? <div className="mat empty"><Dropzone kind={tool.accepts} /></div>
+      {tool.accepts && !file ? <div className="mat empty"><Dropzone kind={tool.mixed ? 'any' : tool.accepts} /></div>
         : locked ? <div className="mat empty"><UnlockCard key={locked.id} file={locked} /></div>
           : (
             <Suspense fallback={<p className="loading">Opening {tool.name}…</p>}>

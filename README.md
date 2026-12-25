@@ -1,25 +1,27 @@
 # Bindery
 
-A PDF toolkit with 26 tools that runs entirely in the browser. Files are never uploaded: there is no server.
+A free PDF editor and toolkit with 42 tools that runs entirely in the browser. There is no server, no sign-up and no limits, and files are never uploaded.
 
 **[Open the live site](https://jakariaad104.github.io/bindery/)**
 
-![The Bindery home page, listing its tools](docs/screenshots/home.png)
+![Changing the heading of a PDF in place](docs/screenshots/edit.png)
 
-## Tools
+## What it can do
 
-| Arrange pages | Edit and sign | Convert | Protect and shrink |
+**Edit what's already in a PDF.** Click any text and retype it. The original font, size, color and spacing are kept, paragraphs rewrap, and the old words are really gone from the file. Existing images and links can be moved, replaced or deleted too, and find and replace covers the whole document.
+
+| Arrange pages | Edit and sign | Convert | Protect and manage |
 |---|---|---|---|
-| Merge | Edit: text, shapes, highlights, images | Images to PDF | Compress |
-| Split | Sign: draw, type or upload | PDF to JPG or PNG | Add password (AES-256) |
-| Organize: reorder, copy, turn, insert | Fill in forms | PDF to Word | Remove password |
-| Extract, delete and rotate pages | Watermark | PDF to text | Redact permanently |
-| Crop | Page numbers, headers, footers | Text to PDF | Flatten forms |
-| 2, 4, 6 or 9 pages per sheet | | Make scans searchable (OCR) | Edit or remove document details, grayscale |
+| Merge PDFs and images | Edit text, images and links | Word and web pages to PDF | Compress |
+| Split by pages, size, bookmarks or text | Comments, highlights, shapes | Images and text to PDF | Add or remove a password (AES-256) |
+| Organize, extract, delete, rotate | Sign: draw, type or photograph | PDF to Word, Excel, PowerPoint | Redact permanently |
+| Crop, resize, flip, cut in half | Create and fill in forms | PDF to images and text | Flatten forms, grayscale |
+| Several pages per sheet | Watermark, page numbers, Bates numbers | Extract images | Edit or remove document details |
+| Mix fronts and backs of a scan | Edit bookmarks, remove markup | Make scans searchable in 10 languages, straighten them | Repair, rename by content, process many files |
 
-The result of one tool can go straight into the next.
+It works offline after the first visit, and browsers can install it as an app.
 
-![Editing a PDF with a highlight, an oval and a note](docs/screenshots/edit.png)
+![The Bindery home page, listing its tools](docs/screenshots/home.png)
 
 ## Run it
 
@@ -43,6 +45,7 @@ npm run dev
 ```
 src/
   engine/      PDF operations. No React: bytes in, bytes out
+    content/   Reads and rewrites a page's drawing instructions, for editing existing text
   tools/       One component per tool, listed in registry.ts
   components/  Shared interface: workbench, page thumbnails, form fields
   state/       Open files, downloads and hooks
@@ -55,20 +58,21 @@ tests/
 
 ### Decisions worth knowing about
 
+- **Editing text rewrites the page.** A PDF has no paragraphs, only instructions such as "show these glyphs here". `engine/content/` parses them, follows the graphics state to find where every glyph lands, and groups glyphs into lines. An edit replaces the affected instructions in place. Unchanged letters keep their exact glyphs and spacing, new ones reuse the original font where it has them, and a similar open font fills in the rest. A word-by-word comparison keeps formatting such as bold on the words that didn't change.
 - **Privacy is enforced, not just promised.** The built page has a Content Security Policy that only lets it connect to its own address. The browser tests also fail if any request goes elsewhere, and the OCR engine is served with the site instead of from a CDN.
 - **Redaction rebuilds the page.** A black box drawn over text leaves that text in the file. Bindery turns each page into an image with the boxes burned in, so there is nothing underneath to recover. The cost is that the text can no longer be selected.
 - **Pages are edited as the reader sees them.** PDF pages can be rotated and can start anywhere, so "top right" isn't a fixed place. `engine/geometry.ts` converts between what is displayed and what is stored.
-- **Any language can be added.** The standard PDF fonts only cover Western European letters. Other scripts are drawn by the browser and placed as an image.
+- **Any language can be added.** The standard PDF fonts only cover Western European letters. Bindery embeds open fonts for Latin, Greek, Cyrillic and Bengali, and draws any other script with the browser and places it as an image.
 - **Previews are real.** Watermark, crop and page number previews run the actual operation on the page being shown.
 
 ## Limits
 
-- PDF to Word keeps text and headings, not images, columns or tables.
-- Text recognition is for printed English.
+- Text in scans is part of a picture, so it can be covered but not retyped.
+- Existing text can be changed in scripts the bundled fonts cover: Latin, Greek, Cyrillic and Bengali.
+- Converting to and from Word keeps text, headings and lists, but not the exact layout. PDF to Excel depends on clear gaps between columns.
 - Form fields accept Western European letters only.
-- Merging and splitting don't keep bookmarks, and fields in merged forms may stop being fillable.
 - Signatures are pictures, not certificate-based digital signatures.
-- Existing text in a PDF can be covered or added to, but not retyped.
+- Old `.doc` files and live web addresses can't be converted, since that needs a server.
 - Very large files are limited by the browser's memory.
 
 ## Publishing
@@ -77,4 +81,4 @@ Every push to `main` is linted, tested and built, then published to GitHub Pages
 
 ## License
 
-[MIT](LICENSE). Built with the help of Claude, an AI assistant by Anthropic.
+[MIT](LICENSE). The bundled fonts use the SIL Open Font License. Built with the help of Claude, an AI assistant by Anthropic.

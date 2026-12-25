@@ -130,7 +130,7 @@ img.sheet { display: block; height: auto; }
 .stage[inert] > * { opacity: 0.55; }
 .panel { position: sticky; top: 0; max-height: 100dvh; overflow: auto; padding: 1.5rem; }
 .panel fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
-.panel form fieldset.bare, .result, .signature { display: grid; gap: 1.125rem; }
+.panel form fieldset.bare, .result, .signature { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; }
 .panel .button { width: 100%; }
 .panel .row .button { width: auto; flex: 1; }
 .panel progress { width: 100%; height: 0.6rem; margin-top: 1rem; accent-color: var(--mat); }
@@ -197,6 +197,17 @@ img.sheet { display: block; height: auto; }
 .preview { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1.5rem; }
 .paper-text { width: min(100%, 640px); min-height: 34rem; padding: 3rem; border: 0; background: var(--paper); color: var(--ink); box-shadow: 0 6px 14px -4px rgb(0 0 0 / 0.4); font-family: Georgia, serif; line-height: 1.6; resize: vertical; }
 
+.bookmarks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.bookmarks li { display: flex; gap: 0.25rem; }
+.bookmarks input { min-width: 0; flex: 1; min-height: 2.4rem; padding: 0.35rem 0.55rem; border: 1px solid #7b8d88; border-radius: 4px; background: var(--paper); }
+.bookmarks input[type='number'] { flex: 0 0 3.6rem; }
+.bookmarks button { display: grid; place-items: center; flex: 0 0 1.9rem; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+.bookmarks button:hover:not(:disabled) { background: var(--bench); }
+.bookmarks button:disabled { opacity: 0.3; }
+.step { display: grid; gap: 0.6rem; }
+.file-drop { cursor: pointer; }
+.file-drop:focus-within { outline: 3px solid #fff; }
+
 /* Editor */
 .editor-pages { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2rem; }
 .toolbar { position: sticky; top: 0.75rem; z-index: 5; display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; margin: 0 auto 1.75rem; padding: 5px; background: var(--paper); color: var(--ink); border-radius: 6px; box-shadow: 0 6px 18px -4px rgb(0 0 0 / 0.5); }
@@ -239,6 +250,7 @@ img.sheet { display: block; height: auto; }
   .paper-text { min-height: 22rem; padding: 1.5rem; }
   .pages { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
   .toolbar { position: static; }
+  .toolbar button { min-width: 3.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

@@ -10,12 +10,6 @@ import { newPdf, openPdf } from './document'
 import { mapBox, visualOf } from './geometry'
 import { UserError } from './types'
 
-export async function mergePdfs(sources: Uint8Array[]): Promise<Uint8Array> {
-  const out = await newPdf()
-  for (const bytes of sources) await appendPages(out, await openPdf(bytes))
-  return out.save()
-}
-
 async function appendPages(out: PDFDocument, source: PDFDocument, indexes = source.getPageIndices()) {
   for (const page of await out.copyPages(source, indexes)) out.addPage(page)
 }
