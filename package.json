@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests scripts",
-    "test": "vitest run",
+    "test": "npm run assets && vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {
